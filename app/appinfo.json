@@ -10,5 +10,5 @@
   "iconColor": "#1b1f3b",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true,
-  "appDescription": "Play MKV files in Dolby Vision instead of HDR10 on a rooted LG TV, by patching the webOS GStreamer matroska demuxer (webOS 22 and webOS 6/C1 verified; webOS 24, 25 and 5 experimental)"
+  "appDescription": "Play MKV files in Dolby Vision instead of HDR10 on a rooted LG TV, by patching the webOS GStreamer matroska demuxer (webOS 22, webOS 24 and webOS 6/C1 verified; webOS 25 and 5 experimental)"
 }

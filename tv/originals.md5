@@ -6,3 +6,4 @@
 # columns: <original-md5>  <variant (gst version)>  <label>
 03c05cab90877c78271c99617f21b5b3  gst-1.18.2  LG 86QNED916QE (K8HP), webOS 22, firmware 04.60.91
 ebd9456b7c3e6136544269da22efede4  gst-1.16.2  LG OLED65C11LB (O20/o20n), webOS 6.5.3, firmware 03.53.45
+d909e2441511f406fb7cdeda7033498b  gst-1.18.5  LG OLED65B4ELA (K24/k24), webOS 9.2.4, firmware 23.23.30
