@@ -17,7 +17,13 @@ if [ -f "$DIR/disable" ]; then
   echo "disabled ($DIR/disable exists)" > "$LOG"; exit 0
 fi
 if grep -q " $TARGET " /proc/self/mountinfo; then
-  echo "already active" > "$LOG"; exit 0
+  # every build of ours carries this string; anything else is another mod's overlay
+  if grep -q 'matroska-dv.log' "$TARGET" 2>/dev/null; then
+    echo "already active" > "$LOG"
+  else
+    echo "another mod already overlays $TARGET - not activated" > "$LOG"
+  fi
+  exit 0
 fi
 # Only overlay LG originals the build is known to be compatible with
 # (supported-originals.local: accepted on this TV with "ctl.sh enable --force")

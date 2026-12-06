@@ -273,6 +273,11 @@ The video caps must contain `dolby-vision=(boolean)true, dolby-vision-profile=(i
 - **Profile 7 dual-track MKVs** (BL and EL as separate tracks) are not converted; the base layer plays
   as HDR10.
 - **Hardware limits:** what the TV's video chip cannot do (e.g. FEL decoding, VVC) cannot be added.
+- **No Dolby Vision TV, no Dolby Vision:** the patch only changes how the MKV demuxer labels the stream. A TV
+  without Dolby Vision (e.g. LG UT/UR LCD models) stays at HDR10. Diagnostics shows what LG's config says.
+- **Other mods on the same file:** [dts_restore_plus](https://github.com/josippapez/dts_restore_plus) and
+  similar mods replace `libgstmatroska.so` too. Only one can run; the app detects this and stays off. On
+  webOS 25, dts_restore_plus already plays profile 7 as Dolby Vision.
 
 ## Credits and licenses
 
@@ -324,6 +329,8 @@ Unter webOS 25 kann LG Profil 5 und 8 schon selbst; dort ergänzt der Patch nur 
   „Alles entfernen“.
 - **Rückgängig machen:** In der App „Ausschalten“, oder ein Neustart (ohne Autostart) stellt den
   Originalzustand her.
+- **Andere Mods:** dts_restore_plus und ähnliche ersetzen ebenfalls `libgstmatroska.so`. Es läuft nur einer;
+  die App erkennt das und bleibt aus. Ein TV ohne Dolby Vision bleibt bei HDR10.
 - **Status:** Beta, bestätigt auf einem LG 86QNED916QE (webOS 22, Firmware 04.60.91) und einem LG C1
   (webOS 6, inkl. Profil-7→8.1 auf echtem UHD-Blu-ray-Remux) und einem LG B4 (webOS 24, Firmware 23.23.30);
   die Builds für webOS 25 und 5 sind noch experimentell.

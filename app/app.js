@@ -79,6 +79,8 @@ var TEXT = {
     diagUsb: 'Also saved to a USB stick – unplug it and upload this file from a PC: ',
     diagClose: 'Close',
     unsupported: 'Diagnostics only',
+    conflict: 'Another mod is active',
+    conflictText: 'Another mod (for example DTS Restore Plus) already replaces the LG MKV demuxer. Only one of them can work at a time, so this patch stays off. Overlay: ',
     unsupportedText: 'This TV / webOS version is not one of the supported builds, so switching on is not offered here. Use Diagnostics to send a port request.',
     showLog: 'Show log',
     hideLog: 'Hide log',
@@ -171,6 +173,8 @@ var TEXT = {
     diagUsb: 'Zusätzlich auf USB-Stick gespeichert – abziehen und diese Datei vom PC hochladen: ',
     diagClose: 'Schließen',
     unsupported: 'Nur Diagnose',
+    conflict: 'Anderer Mod aktiv',
+    conflictText: 'Ein anderer Mod (z. B. DTS Restore Plus) ersetzt LGs MKV-Baustein bereits. Es kann nur einer davon laufen, deshalb bleibt dieser Patch aus. Overlay: ',
     unsupportedText: 'Dieser TV / diese webOS-Version gehört nicht zu den unterstützten Builds, daher wird Einschalten hier nicht angeboten. Nutze „Diagnose“, um eine Port-Anfrage zu senden.',
     showLog: 'Protokoll anzeigen',
     hideLog: 'Protokoll ausblenden',
@@ -268,7 +272,8 @@ function render() {
   var persisted = s.active && s.linked && !s.disabledFlag;
   var sessionActive = s.active && !persisted && !s.disabledFlag;
   var stale = s.active && s.runningMd5 && s.runningMd5 !== s.installedMd5;
-  if (s.active && s.disabledFlag) setState('warn', T.rebootOff, T.rebootOffText);
+  if (s.conflict) setState('warn', T.conflict, T.conflictText + (s.conflictSource || '?'));
+  else if (s.active && s.disabledFlag) setState('warn', T.rebootOff, T.rebootOffText);
   else if (stale) setState('warn', T.rebootOn, T.rebootOnText);
   else if (s.active && s.updateAvailable) setState('warn', T.update, T.updateText);
   else if (persisted) setState('ok', T.active, T.activeText);
@@ -284,7 +289,7 @@ function render() {
 
   // On a TV the app does not support (unknown original), switching on / installing
   // is not offered – diagnostics only. Enabling needs a known, tested original.
-  var supported = s.originalKnown !== 'unknown';
+  var supported = s.originalKnown !== 'unknown' && !s.conflict;
   var buttons = [];
   if (s.active && !s.disabledFlag) {
     if (s.updateAvailable) buttons.push([T.install, enable]);
@@ -430,6 +435,7 @@ function enable() {
     // once so the exact stage that failed (and the USB/retrieval path) is visible
     openLog();
     if (e.code === 'check-failed') throw new Error(T.checkFailed);
+    if (e.code === 'conflict') throw new Error(T.conflictText + (e.message.split(': ').slice(1).join(': ') || '?'));
     throw e;
   }).then(function (r) {
     if (!r) return '';

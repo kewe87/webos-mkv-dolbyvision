@@ -55,6 +55,12 @@ plugin_path() {
 }
 
 mounted() { grep -q " $TARGET " /proc/self/mountinfo; }
+# Another mod already overlays LG's demuxer with a build that is not ours (e.g.
+# dts_restore_plus on webOS 25, which ships its own libgstmatroska.so). Every build
+# of ours writes /tmp/matroska-dv.log, so that string marks it - whoever mounted it
+# (autostart.sh or a patch manager). Two overlays on one file cannot both work.
+foreign_mount() { mounted && ! grep -q 'matroska-dv.log' "$TARGET" 2>/dev/null; }
+foreign_src() { grep " $TARGET " /proc/self/mountinfo 2>/dev/null | awk '{print $4}' | tail -1; }
 in_use() { grep -l libgstmatroska /proc/[0-9]*/maps 2>/dev/null | grep -qv self; }
 # plugged-in removable filesystems where a tester without SSH can pull the probe
 # report and the log. webOS mounts USB sticks under /tmp/usb/<dev>/... (take any
@@ -207,7 +213,7 @@ diag_dump() {
     echo "[plugin] variant=${variant:-none}  class=$known  verified=$verified  recorded=$rec"
     echo "[plugin] path=${so:-none}  md5=${bmd5:-?}  elf=$elfd"
     echo "[orig]   LG original md5=$om"
-    echo "[state]  overlayActive=$(mounted && echo yes || echo no)  inUse=$(in_use && echo yes || echo no)"
+    echo "[state]  overlayActive=$(mounted && echo yes || echo no)  foreign=$(foreign_mount && echo yes || echo no)  inUse=$(in_use && echo yes || echo no)"
     echo "[check]  result=$chkr"
     echo
     if [ "$chkr" = PASS ]; then
@@ -251,12 +257,14 @@ cmd_status() {
   rel=$(sed -n 's/.*"webos_release": *"\([^"]*\)".*/\1/p' /var/run/nyx/os_info.json 2>/dev/null)
   gst=$(ls /usr/lib/libgstreamer-1.0.so.0.* 2>/dev/null | sed 's/.*\.so\.0\.//' | head -1)
   running=$(mounted && md5_of "$TARGET")
+  conflict=false; fsrc=""
+  foreign_mount && { conflict=true; fsrc=$(foreign_src); }
   update=false
   [ -n "$installed" ] && [ -n "$bundled" ] && [ "$installed" != "$bundled" ] && update=true
   exp=false; { { [ -n "$variant" ] && [ "$verified" != true ]; } || [ -f "$DIR/experimental" ]; } && exp=true
   echo "{\"ok\":true,\"version\":\"$(js "$ver")\",\"installedVersion\":\"$(js "$iver")\",\
 \"installed\":$(tf [ -f "$DIR/libgstmatroska.so" ]),\"linked\":$(tf [ -L "$LINK" ]),\
-\"disabledFlag\":$(tf [ -f "$DIR/disable" ]),\"active\":$(tf mounted),\"inUse\":$(tf in_use),\
+\"disabledFlag\":$(tf [ -f "$DIR/disable" ]),\"active\":$([ "$conflict" = false ] && tf mounted || echo false),\"conflict\":$conflict,\"conflictSource\":\"$(js "$fsrc")\",\"inUse\":$(tf in_use),\
 \"autostartAvailable\":$(tf autostart_possible),\"experimental\":$exp,\"verified\":$([ "$verified" = true ] && echo true || echo false),\"variant\":\"$(js "$variant")\",\
 \"p7\":$(tf [ ! -f "$DIR/disable-p7" ]),\"nativeDv\":$native,\"original\":\"$(js "$om")\",\"originalKnown\":\"$(js "$known")\",\
 \"bundledMd5\":\"$(js "$bundled")\",\"installedMd5\":\"$(js "$installed")\",\"runningMd5\":\"$(js "$running")\",\"updateAvailable\":$update,\
@@ -324,9 +332,21 @@ cmd_probe() {
   dv_qt=$(printf '%s' "$qtdemux" | grep -ic 'dolby' 2>/dev/null)
   dv_plugins=$(grep -rl 'dolby-vision' /usr/lib/gstreamer-1.0 2>/dev/null | tr '\n' ' ')
   dv_cfg=$(luna-send -n 1 -w 3000 luna://com.webos.service.config/getConfigs \
-    '{"configNames":["tv.model.supportDolbyVision","tv.rmm.supportDolbyVision","tv.config.supportDolbyVision"]}' 2>/dev/null | tr '\n' ' ')
-  dv_capable=false
-  { [ "${dv_qt:-0}" -gt 0 ] 2>/dev/null || [ -n "$dv_plugins" ]; } && dv_capable=true
+    '{"configNames":["tv.model.supportDolbyVision","tv.rmm.supportDolbyVision","tv.config.supportDolbyVision","tv.config.supportDolbyHDRContents"]}' 2>/dev/null | tr '\n' ' ')
+  # Dolby strings and plugins ship in every firmware of a webOS version, DV model or
+  # not, so they prove nothing. What counts is LG's own config: a supportDolby* key
+  # set to true. Only if the config service gives no answer at all fall back to the
+  # plugin heuristic, and say so.
+  dv_basis=config
+  if printf '%s' "$dv_cfg" | grep -qE '"tv\.[a-z]+\.supportDolby[A-Za-z]*" *: *true'; then
+    dv_capable=true
+  elif printf '%s' "$dv_cfg" | grep -q '"returnValue" *: *true'; then
+    dv_capable=false
+  else
+    dv_basis=plugins; dv_capable=false
+    { [ "${dv_qt:-0}" -gt 0 ] 2>/dev/null || [ -n "$dv_plugins" ]; } && dv_capable=true
+  fi
+  ovl="none"; mounted && { if foreign_mount; then ovl="other mod: $(foreign_src)"; else ovl="mkv-dolbyvision"; fi; }
 
   {
     echo "== MKV Dolby Vision - port diagnostics (read-only) =="
@@ -343,7 +363,8 @@ cmd_probe() {
     echo "[mkv]    $mkdemux"
     echo "[qtdemux] version=$qtver"
     echo "[video]  elements: $vids"
-    echo "[dv]     qtdemuxDolbyLines=$dv_qt  capable=$dv_capable"
+    echo "[dv]     capable=$dv_capable (from $dv_basis)  qtdemuxDolbyLines=$dv_qt"
+    echo "[mkv]    overlay: $ovl"
     echo "[dv]     plugins: $dv_plugins"
     echo "[dv]     config: $dv_cfg"
     echo
@@ -365,8 +386,8 @@ cmd_probe() {
   done
   [ -n "$usb_saved" ] && sync 2>/dev/null
 
-  summary=$(printf 'MKV-DV port probe v%s\nmodel: %s (board %s / %s)\nfirmware: %s (webOS %s build %s)\nGStreamer: %s\nGLib: %s\nCPU: %s / %s\nmatroska md5: %s\nqtdemux: %s\nDV pipeline detected: %s\n(full report incl. decoder elements on TV: %s)' \
-    "$PVER" "${product:-${model:-?}}" "${board:-?}" "${model:-?}" "${fwver:-?}" "${rel:-?}" "${bld:-?}" "${gst:-?}" "${glibv:-?}" "${cpudesc:-?}" "${cpumodel:-?}" "${so_md5:-?}" "${qtver:-?}" "$dv_capable" "$PT")
+  summary=$(printf 'MKV-DV port probe v%s\nmodel: %s (board %s / %s)\nfirmware: %s (webOS %s build %s)\nGStreamer: %s\nGLib: %s\nCPU: %s / %s\nmatroska md5: %s\nqtdemux: %s\nDolby Vision on this TV: %s\noverlay on matroska: %s\n(full report incl. decoder elements on TV: %s)' \
+    "$PVER" "${product:-${model:-?}}" "${board:-?}" "${model:-?}" "${fwver:-?}" "${rel:-?}" "${bld:-?}" "${gst:-?}" "${glibv:-?}" "${cpudesc:-?}" "${cpumodel:-?}" "${so_md5:-?}" "${qtver:-?}" "$dv_capable ($dv_basis)" "$ovl" "$PT")
   title="webOS port diagnostics: ${product:-${model:-unknown}} fw ${fwver:-?}"
 
   json="{\"ok\":true,\"probe\":{\
@@ -379,7 +400,7 @@ cmd_probe() {
 \"uname\":\"$(js "$uname_a")\",\
 \"matroskaPath\":\"$(js "$TARGET")\",\"matroskaMd5\":\"$(js "$so_md5")\",\"matroskaSize\":\"$(js "$so_size")\",\
 \"matroskaInspect\":\"$(js "$mkdemux")\",\
-\"dvQtdemuxLines\":\"$(js "$dv_qt")\",\"dvPlugins\":\"$(js "$dv_plugins")\",\"dvCapable\":$dv_capable,\
+\"dvQtdemuxLines\":\"$(js "$dv_qt")\",\"dvPlugins\":\"$(js "$dv_plugins")\",\"dvCapable\":$dv_capable,\"dvBasis\":\"$dv_basis\",\"overlay\":\"$(js "$ovl")\",\
 \"reportPath\":\"$(js "$PT")\",\"usbSaved\":\"$(js "$usb_saved")\",\
 \"title\":\"$(jsx "$title")\",\"summary\":\"$(jsx "$summary")\"}}"
   printf '%s\n' "$json" > "$PJ" 2>/dev/null
@@ -387,6 +408,7 @@ cmd_probe() {
 }
 
 cmd_enable() {
+  foreign_mount && { diag_dump "enable: another mod already overlays $TARGET"; fail conflict "$(foreign_src)"; }
   om=$(orig_md5)
   [ -n "$om" ] || { diag_dump "enable: cannot read LG original demuxer"; fail no-original "$TARGET"; }
   set -- $(select_variant "$om"); variant=$1; verified=$2; known=$3; rec=$4
@@ -462,7 +484,7 @@ cmd_persist() {
 cmd_disable() {
   rm -f "$LINK"
   [ -d "$DIR" ] && touch "$DIR/disable"
-  if mounted; then
+  if mounted && ! foreign_mount; then
     if in_use; then
       echo "{\"ok\":true,\"result\":\"reboot-required\"}"; exit 0
     fi
@@ -485,7 +507,7 @@ cmd_p7() {
 cmd_uninstall() {
   rm -f "$LINK"
   # keep the directory while the overlay is mounted: the bind mount still points into it
-  if mounted && { in_use || ! umount "$TARGET"; }; then
+  if mounted && ! foreign_mount && { in_use || ! umount "$TARGET"; }; then
     rm -f "$DIR/autostart.sh" "$DIR/libgstmatroska.so.md5" "$DIR/supported-originals.local" "$DIR/experimental"
     touch "$DIR/disable"
     echo "{\"ok\":true,\"result\":\"reboot-required\"}"; exit 0
