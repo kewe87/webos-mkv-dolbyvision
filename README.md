@@ -256,6 +256,23 @@ The video caps must contain `dolby-vision=(boolean)true, dolby-vision-profile=(i
 `tests/dovi_test.c` checks the libdovi conversion on the TV against dovi_tool's test data.
 `tests/fakep7.py` turns a profile 8 clip into a synthetic profile 7 clip for pipeline tests.
 
+## Release
+
+Releases are made on the maintainer's PC, not in CI. With all plugin variants built and the commit pushed
+to `main`:
+
+```sh
+build/release.py --notes out/notes.md --title "webOS 24 verified"            # dry run, changes nothing
+build/release.py --notes out/notes.md --title "webOS 24 verified" --publish  # tag, push, draft, verify, publish
+```
+
+The notes file is English, a line `---`, then `## Deutsch` and the German text; keep it in `out/` (gitignored),
+because an untracked file elsewhere in the repo stops the script. The dry run checks the work
+tree, branch, `origin/main`, tag and commit identity, runs `build/package.py` and verifies the checksums and
+that every variant of `tv/variants.tab` is in the packages. `--publish` uploads a draft, downloads the assets
+again, compares them and only then makes the release public. If a step fails, nothing is undone
+automatically; the script prints the commands to do it. Needs `git` and a logged-in `gh`.
+
 ## Limitations
 
 - **Verified on webOS 22** (GStreamer 1.18.2), **webOS 24** (1.18.5) **and webOS 6 / LG C1** (GStreamer 1.16.2); the
