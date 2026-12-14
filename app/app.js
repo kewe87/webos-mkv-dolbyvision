@@ -35,8 +35,8 @@ var TEXT = {
     noRootText: 'This app needs a rooted TV with the Homebrew Channel ("Root status: ok" in its settings). ' +
       'Without root nothing can be changed.',
     active: 'Active',
-    activeText: 'Dolby Vision from MKV is on and starts automatically with the TV. This app is no longer ' +
-      'needed for that: it can be uninstalled, the patch stays active.',
+    activeText: 'Dolby Vision from MKV is on and starts automatically with the TV. Autostart needs this app: ' +
+      'if you uninstall it, the patch stays until the next restart and is then removed.',
     activeSession: 'Active (this session)',
     activeSessionText: 'Dolby Vision from MKV is on now, but only in RAM — a TV restart removes it. ' +
       'Tick "Load automatically at boot" to keep it after every restart.',
@@ -128,8 +128,8 @@ var TEXT = {
     noRootText: 'Die App braucht einen gerooteten TV mit Homebrew Channel (in dessen Einstellungen ' +
       '„Root status: ok“). Ohne Root lässt sich nichts verändern.',
     active: 'Aktiv',
-    activeText: 'Dolby Vision aus MKV ist an und startet automatisch mit dem TV. Dafür wird diese App nicht ' +
-      'mehr gebraucht: Sie kann deinstalliert werden, der Patch bleibt aktiv.',
+    activeText: 'Dolby Vision aus MKV ist an und startet automatisch mit dem TV. Der Autostart braucht diese ' +
+      'App: Wird sie deinstalliert, bleibt der Patch bis zum nächsten Neustart und wird dann entfernt.',
     activeSession: 'Aktiv (nur jetzt)',
     activeSessionText: 'Dolby Vision aus MKV ist jetzt an, aber nur im RAM – ein Neustart des TVs entfernt ' +
       'es wieder. Setze den Haken „Beim Booten automatisch laden“, damit es nach jedem Neustart erhalten bleibt.',

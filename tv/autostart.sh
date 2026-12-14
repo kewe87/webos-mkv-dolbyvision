@@ -10,8 +10,33 @@
 DIR=/media/developer/mkvdv
 TARGET=/usr/lib/gstreamer-1.0/libgstmatroska.so
 LOG=/tmp/mkvdv-autostart.log
+LINK=/var/lib/webosbrew/init.d/40-mkv-dolbyvision
 
 md5_of() { md5sum < "$1" | cut -d' ' -f1; }
+
+# Installed from the Homebrew app (app-dir names its folder): the patch lives only as
+# long as the app. If the app was uninstalled, do not activate; if that is certain,
+# remove the patch and this script with it. No marker, empty or "manual" (SSH install)
+# changes nothing. Everything happens inside this function, ending in exit, so the shell
+# never has to read from the file after it has deleted itself.
+app_gone() {
+  m=$(cat "$DIR/app-dir" 2>/dev/null)
+  case "$m" in ''|manual) return 0 ;; esac
+  [ -f "$m/appinfo.json" ] && return 0
+  case "$m" in
+    */usr/palm/applications/io.github.kewe87.mkvdv) ;;
+    *) echo "app-dir is not an app path ($m) - not activated" > "$LOG"; exit 0 ;;
+  esac
+  # the app folder's parent is missing: the disk may just not be mounted yet - keep everything
+  [ -d "${m%/*}" ] || { echo "app folder not reachable ($m) - not activated" > "$LOG"; exit 0; }
+  # someone's overlay is active already: leave it, and its files, alone
+  grep -q " $TARGET " /proc/self/mountinfo && return 0
+  rm -f "$LINK"
+  rm -rf "$DIR"
+  echo "app removed ($m) - patch removed on $(date)" > "$LOG"
+  exit 0
+}
+app_gone
 
 if [ -f "$DIR/disable" ]; then
   echo "disabled ($DIR/disable exists)" > "$LOG"; exit 0

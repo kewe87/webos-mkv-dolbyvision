@@ -28,6 +28,10 @@ SRC=$(cd "$(dirname "$0")" && pwd)
 DIR=/media/developer/mkvdv
 TARGET=/usr/lib/gstreamer-1.0/libgstmatroska.so
 LINK=/var/lib/webosbrew/init.d/40-mkv-dolbyvision
+# who installed us: the path of the Homebrew app, or "manual" (SSH install). While the
+# marker names an app that is gone, autostart.sh removes the patch at the next cold start.
+MARK=$DIR/app-dir
+APP_ID=io.github.kewe87.mkvdv
 WBINIT=/var/lib/webosbrew/init.d
 WBROOT=/var/lib/webosbrew
 LOG=/tmp/mkvdv-autostart.log
@@ -52,6 +56,34 @@ plugin_path() {
   for p in "$SRC/plugins/$1/libgstmatroska.so" "$DIR/plugins/$1/libgstmatroska.so"; do
     [ -f "$p" ] && { echo "$p"; return; }
   done
+}
+
+# the app directory we run from (its payload/ folder holds this script), or nothing
+app_dir() {
+  p=${SRC%/*}
+  [ "${p##*/}" = "$APP_ID" ] && [ -f "$p/appinfo.json" ] && echo "$p"
+}
+# record who installed us; running from $DIR itself leaves the marker as it is
+write_marker() {
+  [ "$SRC" = "$DIR" ] && return 0
+  a=$(app_dir); [ -n "$a" ] || a=manual
+  printf '%s\n' "$a" > "$MARK.new" && mv "$MARK.new" "$MARK"
+}
+# An install from before the marker existed (<= 0.6.1) still has the old boot script.
+# When the app looks at it, take it over: new autostart.sh and ctl.sh (written next to
+# the old ones and renamed, so a running copy is never overwritten), then the marker.
+# The plugin and an active mount are not touched. Prints nothing; a "manual" marker
+# counts as present and is never taken over.
+adopt() {
+  [ -e "$MARK" ] && return 0
+  [ -f "$DIR/autostart.sh" ] || return 0
+  [ -n "$(app_dir)" ] || return 0
+  for f in autostart.sh ctl.sh; do
+    [ -f "$SRC/$f" ] || return 0
+    cp "$SRC/$f" "$DIR/$f.new" 2>/dev/null && chmod 755 "$DIR/$f.new" && mv "$DIR/$f.new" "$DIR/$f" || { rm -f "$DIR/$f.new"; return 0; }
+  done
+  write_marker 2>/dev/null
+  return 0
 }
 
 mounted() { grep -q " $TARGET " /proc/self/mountinfo; }
@@ -242,6 +274,7 @@ diag_dump() {
 }
 
 cmd_status() {
+  adopt
   om=$(orig_md5)
   set -- $(select_variant "$om"); variant=$1; verified=$2; known=$3; rec=$4
   [ "$variant" = "-" ] && variant=""
@@ -431,6 +464,7 @@ cmd_enable() {
     [ -f "$SRC/$f" ] && [ "$SRC" != "$DIR" ] && cp "$SRC/$f" "$DIR/"
   done
   chmod 755 "$DIR/autostart.sh" "$DIR/ctl.sh" 2>/dev/null
+  write_marker
   # autostart.sh re-activates only for THIS TV's exact original; record just that line
   cls=experimental; [ "$verified" = true ] && cls=verified
   printf '%s  %s  %s\n' "$om" "$variant" "$cls" > "$DIR/supported-originals.md5"
@@ -469,6 +503,7 @@ cmd_persist() {
   case "$1" in
     on)
       autostart_possible || fail no-autostart "this TV has no webOSbrew startup hook"
+      adopt
       [ -f "$DIR/autostart.sh" ] || fail not-installed "autostart.sh missing"
       mkdir -p "$(dirname "$LINK")"
       ln -sf "$DIR/autostart.sh" "$LINK"
@@ -508,7 +543,7 @@ cmd_uninstall() {
   rm -f "$LINK"
   # keep the directory while the overlay is mounted: the bind mount still points into it
   if mounted && ! foreign_mount && { in_use || ! umount "$TARGET"; }; then
-    rm -f "$DIR/autostart.sh" "$DIR/libgstmatroska.so.md5" "$DIR/supported-originals.local" "$DIR/experimental"
+    rm -f "$DIR/autostart.sh" "$DIR/libgstmatroska.so.md5" "$DIR/supported-originals.local" "$DIR/experimental" "$MARK"
     touch "$DIR/disable"
     echo "{\"ok\":true,\"result\":\"reboot-required\"}"; exit 0
   fi

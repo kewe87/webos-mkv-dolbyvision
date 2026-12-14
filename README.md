@@ -150,11 +150,13 @@ start it first checks that this really works (`id -u` = 0). Without root it show
 reachable" and every button except "Check again" is locked; `ctl.sh` itself refuses to run without root
 as well. Make sure the Homebrew Channel shows "Root status: ok".
 
-**Can I uninstall the app afterwards?** Yes. Switching on copies the demuxer and the boot script to
-`/media/developer/mkvdv/`; the boot script does not depend on the app. The patch stays active, also
-after reboots, when the app is removed. To remove the patch completely, press **Remove everything**
-(or **Switch off**) *before* uninstalling the app – or later over SSH with
-`sh /media/developer/mkvdv/ctl.sh uninstall`.
+**Can I uninstall the app afterwards?** Autostart needs the installed app. Switching on copies the
+demuxer and the boot script to `/media/developer/mkvdv/`, and the boot script checks at every cold start
+that the app is still there. If you uninstall the app, the patch stays active until the next restart; after
+that LG's original runs again and the boot script deletes its files. To get rid of it right away, press
+**Remove everything** *before* uninstalling the app. To keep the patch without the app, use the
+[manual SSH install](#manual-install-over-ssh) – that one does not look for the app. (Without autostart,
+a leftover folder after uninstalling is only inactive files; nothing runs.)
 
 ## Did it work for you? ⭐
 
@@ -341,9 +343,10 @@ Unter webOS 25 kann LG Profil 5 und 8 schon selbst; dort ergänzt der Patch nur 
   Kaltstart zurück – sofern die **Firmware/Homebrew-Version den Boot-Hook noch hat** (neuere Firmware hat
   ihn teils entfernt; dann sagt die App das und es bleibt RAM-only). Empfehlung: erst ohne Autostart
   testen, dann den Haken setzen.
-- **App danach deinstallieren:** geht. Der Patch liegt dann in `/media/developer/mkvdv/`; mit
-  aktiviertem Autostart bleibt er auch nach Neustarts aktiv. Wer ihn ganz loswerden will, drückt vorher
-  „Alles entfernen“.
+- **App danach deinstallieren:** Der Autostart braucht die installierte App. Nach dem Deinstallieren bleibt
+  der Patch bis zum nächsten Neustart aktiv; danach läuft wieder LGs Original und die Dateien werden
+  entfernt. Sofort weg geht mit „Alles entfernen“ vor dem Deinstallieren. Dauerhaft ohne App geht über die
+  manuelle SSH-Installation. (Ohne Autostart bleiben nach dem Deinstallieren nur inaktive Dateien liegen.)
 - **Rückgängig machen:** In der App „Ausschalten“, oder ein Neustart (ohne Autostart) stellt den
   Originalzustand her.
 - **Andere Mods:** dts_restore_plus und ähnliche ersetzen ebenfalls `libgstmatroska.so`. Es läuft nur einer;
