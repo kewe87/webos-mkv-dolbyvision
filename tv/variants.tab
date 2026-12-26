@@ -6,6 +6,7 @@
 # columns: <variant>  <gstreamer>  <verified|experimental>  [p7only]
 # p7only: LG's own demuxer already plays Dolby Vision on that webOS (webOS 25+); the
 # bundled build is LG's source plus only the profile 7 -> 8.1 conversion.
+gst-1.24.10  1.24.10  experimental  p7only
 gst-1.24.0  1.24.0  experimental  p7only
 gst-1.18.2  1.18.2  verified
 gst-1.18.5  1.18.5  verified
