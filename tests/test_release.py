@@ -172,6 +172,16 @@ class ReleaseTest(unittest.TestCase):
 
     # --- negative controls ---
 
+    def test_plugin_with_local_build_path(self):
+        so = os.path.join(self.repo, "out", "plugins", "gst-1.16.2", "libgstmatroska.so")
+        for leak in ("/home/builder/.cargo/registry/src/lib.rs", "/mnt/d/work/src/matroska/ebml-read.c"):
+            self.write(so, "so\0%s\0" % leak)
+            p = self.release("--publish")
+            self.assert_aborts(p, "contains a local build path")
+        self.assertFalse(os.path.exists(os.path.join(self.repo, "out", "release", "x.test_1.2.3_all.ipk")))
+        self.assertEqual(sh(self.repo, "git", "tag"), "")
+        self.assertNotIn("create", self.ghlog())
+
     def test_missing_variant(self):
         os.remove(os.path.join(self.repo, "out", "plugins", "gst-1.16.2", "libgstmatroska.so"))
         p = self.release("--publish")

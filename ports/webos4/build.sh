@@ -5,8 +5,7 @@
 # Usage: ports/webos4/build.sh [output.so]
 #   MATROSKA_SRC  LG's gst-plugins-good/gst/matroska (1.14.1, from LG's package
 #                 "webOS 4.5 IO 4.0") with 0001-webos4-matroska-dolby-vision.patch applied
-#   DOVI_LIB      libdovi static library. To keep your paths out of it, build it with
-#                 RUSTFLAGS="--remap-path-prefix=$HOME=/build" build/build-libdovi.sh
+#   DOVI_LIB      libdovi static library (default: see build/build-libdovi.sh)
 #   WORK, STARFISH_SDK  see env.sh
 set -e
 P=$(cd "$(dirname "$0")" && pwd)

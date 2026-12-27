@@ -23,6 +23,8 @@ git -C "$WORK" checkout --quiet "$DOVI_COMMIT"
 . "$STARFISH_SDK"/environment-setup-ca9v1-starfishmllib32-linux-gnueabi 2>/dev/null
 export CC_armv7_unknown_linux_gnueabi="$CC"
 export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABI_LINKER="${CC%% *}"
+# keep the build paths of this machine out of the library (panic locations); the last match wins
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$WORK=dovi_tool"
 
 (cd "$WORK/dolby_vision" && cargo rustc --release --lib --features capi \
   --target armv7-unknown-linux-gnueabi --crate-type staticlib)

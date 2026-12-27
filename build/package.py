@@ -21,6 +21,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import tarfile
 
@@ -98,11 +99,24 @@ def with_parents(files):
     return [(d, None, 0o755) for d in sorted(dirs)] + sorted(files)
 
 
+# build paths of the PC that compiled a plugin (__FILE__, Rust panic locations) must not ship
+LOCAL_PATH = re.compile(rb"/(?:home|mnt)/[\x21-\x7e]{0,80}")
+
+
+def check_no_local_paths(path, data):
+    found = LOCAL_PATH.search(data)
+    if found:
+        sys.exit("plugin %s contains a local build path (%s) - rebuild it with the repo's build script"
+                 % (path, found.group().decode()))
+
+
 def present_variants():
     out = []
     for vid, path, primary in VARIANTS:
         if os.path.isfile(path):
-            out.append((vid, read(path), primary))
+            data = read(path)
+            check_no_local_paths(path, data)
+            out.append((vid, data, primary))
         elif primary:
             sys.exit("missing primary plugin %s - run build/build.sh first" % path)
         else:

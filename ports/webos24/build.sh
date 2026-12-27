@@ -22,6 +22,8 @@ mkdir -p "$(dirname "$OUT")"; OBJ=$(mktemp -d); trap 'rm -rf "$OBJ"' EXIT
 CF="-I$SRC -I$P -I$GSTINC -I$S/usr/include/glib-2.0 -I$S/usr/lib/glib-2.0/include \
  -pipe -D_FILE_OFFSET_BITS=64 -Wall -O2 -g -fvisibility=hidden -fno-strict-aliasing -DG_DISABLE_CAST_CHECKS \
  -Wno-multichar -Wpointer-arith -feliminate-unused-debug-types -fPIC -pthread -DHAVE_CONFIG_H"
+# keep the build paths of this machine out of the binary (__FILE__, debug info); the last match wins
+CF="$CF -ffile-prefix-map=$HOME=/build -ffile-prefix-map=$REPO=. -ffile-prefix-map=$SRC=matroska"
 for f in ebml-read ebml-write matroska matroska-demux matroska-parse matroska-ids matroska-mux matroska-read-common webm-mux lzo; do
   $CC $CF -c "$SRC/$f.c" -o "$OBJ/$f.o"
 done
