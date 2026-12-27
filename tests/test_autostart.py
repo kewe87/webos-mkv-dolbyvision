@@ -234,11 +234,11 @@ class CtlTests(Env):
         # the real table: webOS 4 (1.14.1) gets its own build, webOS 5 (1.14.4) keeps its
         payload = self.app + "/payload"
         write(payload + "/variants.tab", read(REPO + "/tv/variants.tab"))
-        builds = {"1401.0": "gst-1.14.1", "1404.0": "gst-1.14.4"}
-        for variant in builds.values():
+        builds = {"1401.0": ("gst-1.14.1", True), "1404.0": ("gst-1.14.4", False)}
+        for variant, _ in builds.values():
             write(payload + "/plugins/%s/libgstmatroska.so" % variant, variant + " build\n")
         os.remove(self.t + "/lib/libgstreamer-1.0.so.0.1802.0")
-        for soname, variant in builds.items():
+        for soname, (variant, verified) in builds.items():
             with self.subTest(variant=variant):
                 lib = self.t + "/lib/libgstreamer-1.0.so.0." + soname
                 write(lib, b"")
@@ -246,8 +246,8 @@ class CtlTests(Env):
                 os.remove(lib)
                 self.assertEqual(j["variant"], variant)
                 self.assertEqual(j["bundledMd5"], md5((variant + " build\n").encode()))
-                self.assertIs(j["experimental"], True)
-                self.assertIs(j["verified"], False)
+                self.assertIs(j["experimental"], not verified)
+                self.assertIs(j["verified"], verified)
                 self.assertIs(j["nativeDv"], False)
 
     def test_enable_from_app_writes_app_path(self):
