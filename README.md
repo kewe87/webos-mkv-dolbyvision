@@ -5,8 +5,8 @@ Emby, Plex, the LG media player, USB, DLNA – every app that uses LG's media pi
 Optionally converts **Dolby Vision profile 7** (UHD Blu-ray remuxes) to **profile 8.1** on the fly.
 
 Tested on **webOS 22**, **webOS 24 (2024, LG B4)** and **webOS 6 (2021, LG C1)**; **experimental builds for
-webOS 25 and webOS 5 (2020)** are also bundled. The app picks the right one for your TV automatically, by
-GStreamer version (see *Supported TVs* below).
+webOS 25, webOS 5 (2020) and webOS 4.5 (2019, LG C9)** are also bundled. The app picks the right one for your
+TV automatically, by GStreamer version (see *Supported TVs* below).
 
 **What gets patched:** not your MKV files – they stay untouched. The patch replaces the MKV demuxer of
 the TV's system player (GStreamer plugin `libgstmatroska.so`) with an improved version, **in RAM only**.
@@ -23,7 +23,7 @@ It comes with **MKV Dolby Vision Patcher**, a Homebrew Channel app to switch it 
 > firmware 23.23.30, incl. profile 7 → 8.1) and **webOS 6** (LG C1): on the C1, a real Dolby Vision **profile 7** (UHD Blu-ray) MKV that always played as HDR10 now
 > plays as Dolby Vision — the profile 7 → 8.1 conversion working on real hardware, not just test data.
 >
-> The **webOS 25** and **webOS 5** builds are bundled but still **experimental**: they were
+> The **webOS 25**, **webOS 5** and **webOS 4.5** builds are bundled but still **experimental**: they were
 > cross-compiled against LG's own source for that version and load-checked off-device (qemu-user), but have
 > not yet been confirmed on a real TV. The app flags them; if anything is wrong it falls back to HDR10.
 
@@ -45,6 +45,7 @@ across TV models of the same webOS major – and picks the right one automatical
 | **webOS 22** | 2022 (e.g. C2 / G2 / QNED) | 1.18.2 | **verified** |
 | webOS 6 | 2021 (e.g. LG C1) | 1.16.2 | **verified** |
 | webOS 5 | 2020 (OLED CX / GX / BX, premium NanoCell) | 1.14.4 | experimental |
+| webOS 4.5 (reports 4.10) | 2019 (e.g. LG C9) | 1.14.1 | experimental, never run on a TV |
 
 ¹ On webOS 25, LG's own demuxer already plays Dolby Vision profile 5 and 8 from MKV, but plays profile 7
 as HDR10. The webOS 25 build is LG's source with only the profile 7 → 8.1 conversion added; the app says
@@ -112,7 +113,7 @@ LG fixed this only in webOS 25.
   cold boot clears it, which is exactly when autostart re-applies it.)
 - **Right build per version:** the plugin is chosen by the TV's **GStreamer version** – the ABI it binds
   to, identical across TV models of the same webOS major – listed in `tv/variants.tab`. A version
-  confirmed on real hardware is `verified`; an unverified build (e.g. webOS 5) is flagged experimental
+  confirmed on real hardware is `verified`; an unverified build (e.g. webOS 5 or 4.5) is flagged experimental
   in the app. Before overlaying, an unverified build or a never-seen original is first loaded in an
   **isolated GStreamer instance** and only activated if that passes.
 - **Runtime guard:** the boot script re-activates only when the current LG original is exactly the one
@@ -255,6 +256,12 @@ The video caps must contain `dolby-vision=(boolean)true, dolby-vision-profile=(i
      "profile 7 → HDR10" branch with the 8.1 conversion. LG's package ships GStreamer 1.24 as source only;
      `build-gst.sh` builds core and base for ARM with SDK 9.0.0 first.
 
+   **webOS 4.5** (LG package "webOS 4.5 IO 4.0", model OLED65C97LA, GStreamer 1.14.1, glibc 2.24):
+   `ports/webos4/` holds the patch on LG's 1.14.1 source; it reports Dolby Vision the way that version's MP4
+   demuxer does. LG's package has no GStreamer libraries, so `build-gst.sh` builds core and base from LG's
+   source into a copy of LG's sysroot; `build.sh` then builds the plugin with the compiler of SDK 7.0.0
+   against that sysroot.
+
 `tests/dovi_test.c` checks the libdovi conversion on the TV against dovi_tool's test data.
 `tests/fakep7.py` turns a profile 8 clip into a synthetic profile 7 clip for pipeline tests.
 
@@ -278,7 +285,7 @@ automatically; the script prints the commands to do it. Needs `git` and a logged
 ## Limitations
 
 - **Verified on webOS 22** (GStreamer 1.18.2), **webOS 24** (1.18.5) **and webOS 6 / LG C1** (GStreamer 1.16.2); the
-  **experimental webOS 25 and 5** builds are bundled but not yet confirmed on real hardware. Support is
+  **experimental webOS 25, 5 and 4.5** builds are bundled but not yet confirmed on real hardware. Support is
   tracked per **GStreamer version**,
   so once a version is confirmed on one TV it applies to every TV on that version; a version with no
   bundled build needs one from LG's matching source package. The app's **Diagnostics** button (or
@@ -316,8 +323,8 @@ tested and reviewed on a real TV by the maintainer, who is responsible for it.
 ## Kurzfassung (Deutsch)
 
 Systemweites **Dolby Vision aus MKV** für gerootete LG-TVs. Bestätigt auf **webOS 22**,
-**webOS 24 (2024, LG B4)** und **webOS 6 (2021, LG C1)**; **experimentelle Builds für webOS 25 und
-webOS 5 (2020)** sind dabei. Profil 7 (UHD-Blu-ray-Remuxe) wird auf Wunsch live nach 8.1 umgewandelt.
+**webOS 24 (2024, LG B4)** und **webOS 6 (2021, LG C1)**; **experimentelle Builds für webOS 25,
+webOS 5 (2020) und webOS 4.5 (2019, LG C9)** sind dabei. Profil 7 (UHD-Blu-ray-Remuxe) wird auf Wunsch live nach 8.1 umgewandelt.
 Unter webOS 25 kann LG Profil 5 und 8 schon selbst; dort ergänzt der Patch nur Profil 7.
 
 **Gepatcht wird nicht die MKV-Datei**, sondern der MKV-Baustein im Systemplayer des TVs
@@ -332,7 +339,7 @@ Unter webOS 25 kann LG Profil 5 und 8 schon selbst; dort ergänzt der Patch nur 
 - **Funktionsweise:** LGs eigener Quellcode des MKV-Bausteins, ergänzt um LGs Dolby-Vision-Erkennung aus
   webOS 25. Der Baustein wird per Bind-Mount **nur im Arbeitsspeicher** über das Original gelegt. Das
   passende Plugin wird anhand der **GStreamer-Version** gewählt (webOS 22, webOS 24 und webOS 6/C1 = verifiziert,
-  webOS 25 und 5 = experimentell).
+  webOS 25, 5 und 4.5 = experimentell; der Build für 4.5 lief noch auf keinem TV).
 - **Bedienung:** Die Homebrew-Channel-App „GStreamer DV MKV Patcher“ (`.ipk` im Release) zeigt den
   Status und schaltet ein und aus, auf Deutsch, wenn der TV auf Deutsch steht. Sie prüft beim Start, ob
   sie Root-Rechte bekommt; ohne Root ist alles gesperrt. Es gibt einen **Beenden**-Button, und wenn etwas
@@ -353,7 +360,7 @@ Unter webOS 25 kann LG Profil 5 und 8 schon selbst; dort ergänzt der Patch nur 
   die App erkennt das und bleibt aus. Ein TV ohne Dolby Vision bleibt bei HDR10.
 - **Status:** Beta, bestätigt auf einem LG 86QNED916QE (webOS 22, Firmware 04.60.91) und einem LG C1
   (webOS 6, inkl. Profil-7→8.1 auf echtem UHD-Blu-ray-Remux) und einem LG B4 (webOS 24, Firmware 23.23.30);
-  die Builds für webOS 25 und 5 sind noch experimentell.
+  die Builds für webOS 25, 5 und 4.5 sind noch experimentell.
 - **Hinweis:** Entwickelt mit KI-Unterstützung, getestet auf einem echten TV.
 
 **Hat's bei dir funktioniert? ⭐** Wenn der Patch dir Dolby Vision aus MKV gebracht hat, freue ich mich

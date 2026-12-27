@@ -230,6 +230,26 @@ class CtlTests(Env):
         self.assertIs(j["ok"], True)
         return j
 
+    def test_variant_follows_exact_gstreamer_version(self):
+        # the real table: webOS 4 (1.14.1) gets its own build, webOS 5 (1.14.4) keeps its
+        payload = self.app + "/payload"
+        write(payload + "/variants.tab", read(REPO + "/tv/variants.tab"))
+        builds = {"1401.0": "gst-1.14.1", "1404.0": "gst-1.14.4"}
+        for variant in builds.values():
+            write(payload + "/plugins/%s/libgstmatroska.so" % variant, variant + " build\n")
+        os.remove(self.t + "/lib/libgstreamer-1.0.so.0.1802.0")
+        for soname, variant in builds.items():
+            with self.subTest(variant=variant):
+                lib = self.t + "/lib/libgstreamer-1.0.so.0." + soname
+                write(lib, b"")
+                j = self.status(payload + "/ctl.sh")
+                os.remove(lib)
+                self.assertEqual(j["variant"], variant)
+                self.assertEqual(j["bundledMd5"], md5((variant + " build\n").encode()))
+                self.assertIs(j["experimental"], True)
+                self.assertIs(j["verified"], False)
+                self.assertIs(j["nativeDv"], False)
+
     def test_enable_from_app_writes_app_path(self):
         r = self.run_sh(self.app + "/payload/ctl.sh", "enable", "--persist")
         self.assertEqual(json.loads(r.stdout.splitlines()[-1])["result"], "active", r.stdout)
