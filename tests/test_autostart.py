@@ -235,7 +235,7 @@ class CtlTests(Env):
         # each get their own build
         payload = self.app + "/payload"
         write(payload + "/variants.tab", read(REPO + "/tv/variants.tab"))
-        builds = {"1200.0": ("gst-1.12.0", False), "1401.0": ("gst-1.14.1", True),
+        builds = {"1200.0": ("gst-1.12.0", True), "1401.0": ("gst-1.14.1", True),
                   "1404.0": ("gst-1.14.4", False)}
         for variant, _ in builds.values():
             write(payload + "/plugins/%s/libgstmatroska.so" % variant, variant + " build\n")
