@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 GOOD = {"GIT_AUTHOR_NAME": "kewe87", "GIT_AUTHOR_EMAIL": "kewe87@users.noreply.github.com",
         "GIT_COMMITTER_NAME": "kewe87", "GIT_COMMITTER_EMAIL": "kewe87@users.noreply.github.com"}
-VARIANTS = ["gst-1.24.0", "gst-1.18.2", "gst-1.18.5", "gst-1.16.2", "gst-1.14.4", "gst-1.14.1"]
+VARIANTS = ["gst-1.24.0", "gst-1.18.2", "gst-1.18.5", "gst-1.16.2", "gst-1.14.4", "gst-1.14.1", "gst-1.12.0"]
 NOTES = "English text.\n\n---\n\n## Deutsch\n\nDeutscher Text.\n"
 TAG = "v1.2.3-beta"
 

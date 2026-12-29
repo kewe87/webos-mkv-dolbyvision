@@ -45,6 +45,7 @@ VARIANTS = [
     ("gst-1.16.2", os.path.join(ROOT, "out", "plugins", "gst-1.16.2", "libgstmatroska.so"), False),
     ("gst-1.14.4", os.path.join(ROOT, "out", "plugins", "gst-1.14.4", "libgstmatroska.so"), False),
     ("gst-1.14.1", os.path.join(ROOT, "out", "plugins", "gst-1.14.1", "libgstmatroska.so"), False),
+    ("gst-1.12.0", os.path.join(ROOT, "out", "plugins", "gst-1.12.0", "libgstmatroska.so"), False),
 ]
 
 

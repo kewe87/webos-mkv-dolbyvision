@@ -231,10 +231,12 @@ class CtlTests(Env):
         return j
 
     def test_variant_follows_exact_gstreamer_version(self):
-        # the real table: webOS 4 (1.14.1) gets its own build, webOS 5 (1.14.4) keeps its
+        # the real table: webOS 4.0 (1.12.0), webOS 4.5 (1.14.1) and webOS 5 (1.14.4)
+        # each get their own build
         payload = self.app + "/payload"
         write(payload + "/variants.tab", read(REPO + "/tv/variants.tab"))
-        builds = {"1401.0": ("gst-1.14.1", True), "1404.0": ("gst-1.14.4", False)}
+        builds = {"1200.0": ("gst-1.12.0", False), "1401.0": ("gst-1.14.1", True),
+                  "1404.0": ("gst-1.14.4", False)}
         for variant, _ in builds.values():
             write(payload + "/plugins/%s/libgstmatroska.so" % variant, variant + " build\n")
         os.remove(self.t + "/lib/libgstreamer-1.0.so.0.1802.0")
