@@ -361,13 +361,19 @@ function renderAutostart(s, persisted, supported) {
   var ok = !!s.autostartAvailable;
   $('autostart-label').textContent = T.autostartOpt;
   $('autostart-hint').textContent = ok ? T.autostartHint : T.autostartHintNa;
-  cb.disabled = !ok;
+  // while being switched off, "persist on" would clear the disable flag and undo that
+  cb.disabled = !ok || !!(s.active && s.disabledFlag);
   cb.checked = ok && (s.active ? persisted : wantAutostart);
   cb.onchange = function () {
     // run() ignores a second action, so the box must not show one that never happens
     if (busy) { cb.checked = !cb.checked; return; }
     wantAutostart = cb.checked;
-    if (s.active) run(cb.checked ? persistOn : persistOff);
+    if (!s.active) return;
+    var change = cb.checked ? persistOn : persistOff;
+    run(function () {
+      // if it fails, the choice falls back to what the TV really has
+      return change().catch(function (e) { wantAutostart = persisted; throw e; });
+    });
   };
 }
 
