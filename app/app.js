@@ -319,7 +319,9 @@ function render() {
     box.appendChild(el);
   });
   var target = box.children[Math.min(focused || 0, box.children.length - 1)];
-  if ($('dialog').hidden && $('diag').hidden && target) target.focus();
+  // the checkbox is not one of the buttons: leave the focus on it
+  var onCheckbox = document.activeElement === $('autostart-cb') && actionList().indexOf($('autostart-cb')) !== -1;
+  if ($('dialog').hidden && $('diag').hidden && target && !onCheckbox) target.focus();
 
   var known = T.dKnown[s.originalKnown] || s.originalKnown;
   var rows = [
@@ -362,6 +364,8 @@ function renderAutostart(s, persisted, supported) {
   cb.disabled = !ok;
   cb.checked = ok && (s.active ? persisted : wantAutostart);
   cb.onchange = function () {
+    // run() ignores a second action, so the box must not show one that never happens
+    if (busy) { cb.checked = !cb.checked; return; }
     wantAutostart = cb.checked;
     if (s.active) run(cb.checked ? persistOn : persistOff);
   };
@@ -572,6 +576,12 @@ document.addEventListener('keydown', function (e) {
     else if (diagOpen) hideDiag();
     else if (!$('log').hidden) { showLog(false); if (tvState) render(); }
     else window.close();
+    return;
+  }
+  // OK (Enter) presses a button by itself, but does nothing to a checkbox
+  if (key === 13 && document.activeElement === $('autostart-cb')) {
+    e.preventDefault();
+    if (!e.repeat && !closeDialog && !diagOpen) $('autostart-cb').click();
     return;
   }
   var dir = { 37: -1, 38: -1, 39: 1, 40: 1 }[key];
